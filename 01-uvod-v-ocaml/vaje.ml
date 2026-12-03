@@ -114,6 +114,10 @@ let projekcija u v = razteg (
   ((skalarni_produkt u v ) /. (norma v))
 ) v
 
+let projekcija2 vec1 vec2 = 
+  let faktor = (skalarni_produkt vec1 vec2) /. ((norma vec2) *. (norma vec2)) in
+  List.map (fun x -> faktor *. x) vec2
+
 let primer_vektorji_7 = projekcija [3.0; 4.0] [1.0; 0.0]
 (* val primer_vektorji_7 : float list = [3.; 0.] *)
 
@@ -161,13 +165,13 @@ let primer_html_2 = zamakni 4 "Hello,\nworld!"
  niz, ki predstavlja ustrezno zamaknjen neurejeni seznam v HTML-ju:
 [*----------------------------------------------------------------------------*)
 
-let ul seznam = 
-  let vsebina =
-    List.map (ovij "li") seznam
-    |> String.concat "\n"
-    |> zamakni 2
+let ul s =
+  let notranjost = 
+    List.map (ovij "li") s
+    |> String.concat "\n" 
+    |> zamakni 2 
   in
-  "<ul>" ^ vsebina ^ "</ul>"
+  ovij "ul" ("\n" ^ notranjost ^ "\n")
 
 let ul2 s =
   let oviti_elementi = List.map (ovij "li") s in
