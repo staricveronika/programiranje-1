@@ -2,6 +2,12 @@
  # 2. domača naloga
 [*----------------------------------------------------------------------------*)
 
+(* Izjava o uporabi umetne inteligence:
+Pri izdelavi te domače naloge sem uporabljala orodje Claude (Anthropic).
+Uporabila sem ga za pojasnitev, katere koncepte iz predavanj in vaj potrebujem za
+posamezne naloge ter pri pripravi rešitev vseh nalog. Kodo sem pregledala 
+in prevzemam odgovornost za morebitne napake.*)
+
 (*----------------------------------------------------------------------------*
  V tej domači nalogi bomo besedila stiskali s Huffmanovim kodiranjem. Vsak
  znak namesto z 8 biti zapišemo s kodo, ki je za pogoste znake krajša, za
@@ -56,8 +62,15 @@ let iz_znakov znaki = String.concat "" (List.map (String.make 1) znaki)
  - : bit list = [O; I; I; O]
 [*----------------------------------------------------------------------------*)
 
-let v_niz_bitov _ = failwith "TODO"
-let iz_niza_bitov _ = failwith "TODO"
+let v_niz_bitov biti =
+  biti |> List.map (function O -> "0" | I -> "1") |> String.concat ""
+
+let iz_niza_bitov niz =
+  znaki niz
+  |> List.map (function
+       | '0' -> O
+       | '1' -> I
+       | _ -> failwith "neveljaven znak")
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `tabela_kod : drevo -> (char * bit list) list`, ki vrne
@@ -69,7 +82,12 @@ let iz_niza_bitov _ = failwith "TODO"
   ('k', [I; I; I; I])]
 [*----------------------------------------------------------------------------*)
 
-let rec tabela_kod _ = failwith "TODO"
+let tabela_kod drevo =
+  let rec aux pot = function
+    | List c -> [ (c, List.rev pot) ]
+    | Vozlisce (l, d) -> aux (O :: pot) l @ aux (I :: pot) d
+  in
+  aux [] drevo
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `kodiraj : drevo -> string -> bit list`, ki besedilo
@@ -79,7 +97,9 @@ let rec tabela_kod _ = failwith "TODO"
  - : string = "0110100"
 [*----------------------------------------------------------------------------*)
 
-let kodiraj _ _ = failwith "TODO"
+let kodiraj drevo besedilo =
+  let tabela = tabela_kod drevo in
+  znaki besedilo |> List.concat_map (fun c -> List.assoc c tabela)
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `dekodiraj : drevo -> bit list -> string`, ki zaporedje
@@ -90,7 +110,15 @@ let kodiraj _ _ = failwith "TODO"
  - : string = "bada"
 [*----------------------------------------------------------------------------*)
 
-let dekodiraj _ _ = failwith "TODO"
+let dekodiraj drevo biti =
+  let rec aux acc poddrevo biti =
+    match (poddrevo, biti) with
+    | List c, _ -> aux (c :: acc) drevo biti
+    | Vozlisce _, [] -> List.rev acc
+    | Vozlisce (l, _), O :: biti' -> aux acc l biti'
+    | Vozlisce (_, d), I :: biti' -> aux acc d biti'
+  in
+  iz_znakov (aux [] drevo biti)
 
 (*----------------------------------------------------------------------------*
  ## Postopek gradnje drevesa
@@ -104,7 +132,14 @@ let dekodiraj _ _ = failwith "TODO"
  - : (char * int) list = [('a', 5); ('b', 2); ('d', 1); ('k', 1); ('r', 2)]
 [*----------------------------------------------------------------------------*)
 
-let frekvence _ = failwith "TODO"
+let frekvence besedilo =
+  let rec dodaj c = function
+    | [] -> [ (c, 1) ]
+    | (c', n) :: ostali when c' = c -> (c', n + 1) :: ostali
+    | (c', n) :: ostali when c' > c -> (c, 1) :: (c', n) :: ostali
+    | par :: ostali -> par :: dodaj c ostali
+  in
+  List.fold_left (fun acc c -> dodaj c acc) [] (znaki besedilo)
 
 (*----------------------------------------------------------------------------*
  Najboljše drevo za besedilo zgradimo iz frekvenc njegovih znakov. Utež
@@ -144,11 +179,9 @@ module type PRIORITETNA_VRSTA = sig
   val vstavi : 'a -> 'a t -> 'a t
 
   val odstrani_najmanjsega : 'a t -> ('a * 'a t) option
-  (** Vrne najmanjši element in vrsto brez njega oziroma `None`, če je vrsta
-      prazna. *)
+  
 
   val zlij : 'a t -> 'a t -> 'a t
-  (** Vrne vrsto z elementi obeh vrst. *)
 end
 
 (*----------------------------------------------------------------------------*
@@ -166,9 +199,19 @@ module UrejenSeznam : PRIORITETNA_VRSTA = struct
   type 'a t = 'a list
 
   let prazna = []
-  let rec vstavi _ _ = failwith "TODO"
-  let odstrani_najmanjsega _ = failwith "TODO"
-  let rec zlij _ _ = failwith "TODO"
+  let rec vstavi x = function
+    | [] -> [ x ]
+    | y :: ys when x <= y -> x :: y :: ys
+    | y :: ys -> y :: vstavi x ys
+
+  let odstrani_najmanjsega = function
+    | [] -> None
+    | x :: xs -> Some (x, xs)
+    
+  let rec zlij v1 v2 =
+    match (v1, v2) with
+    | [], v | v, [] -> v
+    | x :: xs, y :: ys -> if x <= y then x :: zlij xs v2 else y :: zlij v1 ys
 end
 
 (*----------------------------------------------------------------------------*
@@ -210,7 +253,7 @@ let primer_kopice =
  kopice.
 [*----------------------------------------------------------------------------*)
 
-let rang _ = failwith "TODO"
+let rang = function Prazna -> 0 | Sestavljena (r, _, _, _) -> r
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `je_levicarska_kopica : 'a kopica -> bool`, ki preveri, ali
@@ -223,7 +266,18 @@ let rang _ = failwith "TODO"
  - : bool = false
 [*----------------------------------------------------------------------------*)
 
-let rec je_levicarska_kopica _ = failwith "TODO"
+let rec je_levicarska_kopica = function
+  | Prazna -> true
+  | Sestavljena (r, l, x, d) ->
+      let koren_ok = function
+        | Prazna -> true
+        | Sestavljena (_, _, y, _) -> x <= y
+      in
+      r = rang d + 1
+      && rang l >= rang d
+      && koren_ok l && koren_ok d
+      && je_levicarska_kopica l
+      && je_levicarska_kopica d
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `sestavi : 'a -> 'a kopica -> 'a kopica -> 'a kopica`, ki
@@ -237,7 +291,9 @@ let rec je_levicarska_kopica _ = failwith "TODO"
  - : bool = true
 [*----------------------------------------------------------------------------*)
 
-let sestavi _ _ _ = failwith "TODO"
+let sestavi x l d =
+  if rang l >= rang d then Sestavljena (rang d + 1, l, x, d)
+  else Sestavljena (rang l + 1, d, x, l)
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `zlij : 'a kopica -> 'a kopica -> 'a kopica`, ki zlije dve
@@ -261,7 +317,12 @@ let sestavi _ _ _ = failwith "TODO"
               7 (1)
 [*----------------------------------------------------------------------------*)
 
-let rec zlij _ _ = failwith "TODO"
+let rec zlij k1 k2 =
+  match (k1, k2) with
+  | Prazna, k | k, Prazna -> k
+  | Sestavljena (_, l1, x1, d1), Sestavljena (_, l2, x2, d2) ->
+      if x1 <= x2 then sestavi x1 l1 (zlij d1 k2)
+      else sestavi x2 l2 (zlij k1 d2)
 
 (*----------------------------------------------------------------------------*
  Sestavite modul `LevicarskaKopica`, ki prioritetno vrsto predstavi z
@@ -272,9 +333,11 @@ module LevicarskaKopica : PRIORITETNA_VRSTA = struct
   type 'a t = 'a kopica
 
   let prazna = Prazna
-  let vstavi _ _ = failwith "TODO"
-  let odstrani_najmanjsega _ = failwith "TODO"
-  let zlij _ _ = failwith "TODO"
+  let vstavi x k = zlij (Sestavljena (1, Prazna, x, Prazna)) k
+  let odstrani_najmanjsega = function
+    | Prazna -> None
+    | Sestavljena (_, l, x, d) -> Some (x, zlij l d)
+  let zlij = zlij
 end
 
 (*----------------------------------------------------------------------------*
@@ -289,7 +352,14 @@ end
 [*----------------------------------------------------------------------------*)
 
 module Uredi (V : PRIORITETNA_VRSTA) = struct
-  let uredi _ = failwith "TODO"
+  let uredi seznam =
+    let vrsta = List.fold_left (fun v x -> V.vstavi x v) V.prazna seznam in
+    let rec aux acc v =
+      match V.odstrani_najmanjsega v with
+      | None -> List.rev acc
+      | Some (x, v') -> aux (x :: acc) v'
+    in
+    aux [] vrsta
 end
 
 module UrediSSeznamom = Uredi (UrejenSeznam)
@@ -313,7 +383,23 @@ module UrediSKopico = Uredi (LevicarskaKopica)
 [*----------------------------------------------------------------------------*)
 
 module Huffman (V : PRIORITETNA_VRSTA) = struct
-  let zgradi_drevo _ = failwith "TODO"
+  let zgradi_drevo frekvence =
+    let zacetna =
+      List.fold_left
+        (fun v (c, n) -> V.vstavi (n, c, List c) v)
+        V.prazna frekvence
+    in
+    let rec aux vrsta =
+      match V.odstrani_najmanjsega vrsta with
+      | None -> failwith "ni znakov"
+      | Some ((n1, c1, d1), vrsta') -> (
+          match V.odstrani_najmanjsega vrsta' with
+          | None -> d1
+          | Some ((n2, c2, d2), vrsta'') ->
+              let novo = (n1 + n2, min c1 c2, Vozlisce (d1, d2)) in
+              aux (V.vstavi novo vrsta''))
+    in
+    aux zacetna
 end
 
 module HuffmanSSeznamom = Huffman (UrejenSeznam)
@@ -334,7 +420,11 @@ let zgradi_drevo = HuffmanSKopico.zgradi_drevo
  - : int = 23
 [*----------------------------------------------------------------------------*)
 
-let dolzina_kodiranja _ _ = failwith "TODO"
+let dolzina_kodiranja frekvence drevo =
+  let tabela = tabela_kod drevo in
+  List.fold_left
+    (fun vsota (c, n) -> vsota + (n * List.length (List.assoc c tabela)))
+    0 frekvence
 
 (*----------------------------------------------------------------------------*
  Sestavite funkciji `stisni : string -> drevo * bit list`, ki zgradi drevo za
@@ -347,8 +437,11 @@ let dolzina_kodiranja _ _ = failwith "TODO"
  - : string = "abrakadabra"
 [*----------------------------------------------------------------------------*)
 
-let stisni _ = failwith "TODO"
-let razsiri _ = failwith "TODO"
+let stisni besedilo =
+  let drevo = zgradi_drevo (frekvence besedilo) in
+  (drevo, kodiraj drevo besedilo)
+
+let razsiri (drevo, biti) = dekodiraj drevo biti
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `razmerje_stiskanja : string -> float`, ki vrne razmerje
@@ -359,7 +452,9 @@ let razsiri _ = failwith "TODO"
  - : float = 0.21875
 [*----------------------------------------------------------------------------*)
 
-let razmerje_stiskanja _ = failwith "TODO"
+let razmerje_stiskanja besedilo =
+  let _, biti = stisni besedilo in
+  float_of_int (List.length biti) /. float_of_int (8 * String.length besedilo)
 
 (* Pripomočki za testiranje - ignorirajte *)
 
