@@ -180,7 +180,6 @@ module type PRIORITETNA_VRSTA = sig
 
   val odstrani_najmanjsega : 'a t -> ('a * 'a t) option
   
-
   val zlij : 'a t -> 'a t -> 'a t
 end
 
@@ -207,7 +206,7 @@ module UrejenSeznam : PRIORITETNA_VRSTA = struct
   let odstrani_najmanjsega = function
     | [] -> None
     | x :: xs -> Some (x, xs)
-    
+
   let rec zlij v1 v2 =
     match (v1, v2) with
     | [], v | v, [] -> v

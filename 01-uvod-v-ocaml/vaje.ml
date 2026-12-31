@@ -282,3 +282,55 @@ let primer_seznam_4 =
   and cenik = "jabolka, 0.5\nkruh, 2\nmleko, 1.5" in
   izracunaj_skupni_znesek cenik nakupovalni_seznam
 (* val primer_seznam_4 : float = 5.5 *)
+
+
+(*Primeri iz predavanj:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------*)
+(*Absolutna vrednost*)
+let abs x =
+  if x < 0 then -x else x
+
+(*Ali je znak samoglasnik*)
+let je_samoglasnik znak =
+  if Char.uppercase_ascii znak = 'A' || Char.uppercase_ascii znak = 'E' || Char.uppercase_ascii znak = 'I' || Char.uppercase_ascii znak = 'O' || Char.uppercase_ascii znak = 'U' then true else false
+
+let je_samoglasnik2 znak =
+  Char.uppercase_ascii znak = 'A' || 
+  Char.uppercase_ascii znak = 'E' || 
+  Char.uppercase_ascii znak = 'I' || 
+  Char.uppercase_ascii znak = 'O' || 
+  Char.uppercase_ascii znak = 'U'
+
+let je_samoglasnik3 znak =
+  String.contains "aeiou" (Char.lowercase_ascii znak)
+
+(*Ali niz vsebuje samoglasnik*)
+let vsebuje_samoglasnik niz =
+  String.exists je_samoglasnik niz
+
+(*Zrcaljenje niza*)
+let zrcali niz =
+  let n = String.length niz in
+  let znak_na_zrcalnem_mestu i = String.get niz (n - i - 1) in
+  String.init n znak_na_zrcalnem_mestu
+
+let zrcali niz = 
+  let n = String.length niz in
+  String.init n (fun i -> String.get niz (n - i - 1))
+
+
+(*Zrcaljenje niza na drug način*)
+(* Zrcaljenje niza na drug način *)
+let zrcali_niz niz =
+  String.to_seq niz
+  |> List.of_seq
+  |> List.rev
+  |> List.to_seq
+  |> String.of_seq
+
+(*Ali je niz število*)
+let ali_je_stevilo niz =
+  String.for_all (fun c -> c >= '0' && c <= '9') niz
+
+(*Črke v nizu na lihih mestih napiše z velikimi tiskanimi, na sodih pa z malimi tiskanimi*)
+let posmehljivo niz =
+  String.mapi (fun i c -> if i mod 2 = 0 then Char.lowercase_ascii c else Char.uppercase_ascii c) niz
